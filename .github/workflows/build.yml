@@ -13,7 +13,7 @@ jobs:
       - shell: pwsh
         working-directory: DJ
         run: |
-          swift build -c release
+          swift build swift build -c release -Xlinker /SUBSYSTEM:WINDOWS -Xlinker /ENTRY:mainCRTStartup
           if ($LASTEXITCODE) { exit 1 }
           mkdir out
           copy .build/release/DJ.exe out
