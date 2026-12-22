@@ -1,25 +1,32 @@
-name: Build EXE
+name: Build SwiftDj
 on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - shell: pwsh
+      - name: Unpack source
+        shell: pwsh
         run: Expand-Archive *.zip -DestinationPath .
       - uses: SwiftyLab/setup-swift@v1
         with:
           swift-version: "6.3"
-      - shell: pwsh
+      - name: Build SwiftDj
+        shell: pwsh
         working-directory: DJ
         run: |
-          swift build swift build -c release -Xlinker /SUBSYSTEM:WINDOWS -Xlinker /ENTRY:mainCRTStartup
+          swift build -c release
           if ($LASTEXITCODE) { exit 1 }
           mkdir out
-          copy .build/release/DJ.exe out
+          copy .build/release/DJ.exe out/SwiftDj.exe
+          $exe = "$PWD/out/SwiftDj.exe"
+          $b = [IO.File]::ReadAllBytes($exe)
+          $pe = [BitConverter]::ToInt32($b, 0x3C)
+          $b[$pe + 0x5C] = 2
+          [IO.File]::WriteAllBytes($exe, $b)
           $rt = Split-Path (Get-Command swiftCore.dll).Source
           copy "$rt/*.dll" out
       - uses: actions/upload-artifact@v4
         with:
-          name: DJ-Windows
+          name: SwiftDj-Windows
           path: DJ/out
